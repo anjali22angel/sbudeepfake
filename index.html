@@ -18,8 +18,8 @@
   .frame {
     width: 100%;
     max-width: 1100px;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(139, 92, 246, 0.4);
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(139, 92, 246, 0.45);
     border-radius: 24px;
     padding: 24px;
     box-shadow: 0 25px 60px rgba(0,0,0,0.6);
@@ -33,16 +33,6 @@
     border-bottom: 1px solid rgba(255,255,255,0.1);
   }
   .brand { font-size: 20px; font-weight: 800; color: #38bdf8; }
-  .upload-btn-top {
-    background: linear-gradient(90deg, #6366f1, #a855f7);
-    color: #fff;
-    border: none;
-    padding: 9px 18px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
   .grid {
     display: grid;
     grid-template-columns: 260px 1fr 260px;
@@ -67,31 +57,38 @@
   .center-box {
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    min-height: 320px; text-align: center;
+    min-height: 340px; text-align: center;
+    border: 2px dashed rgba(56, 189, 248, 0.4);
   }
   .orb {
-    width: 180px; height: 180px;
+    width: 230px; height: 230px;
     border-radius: 50%;
     border: 2px solid #38bdf8;
     box-shadow: 0 0 30px rgba(56, 189, 248, 0.4), inset 0 0 25px rgba(168, 85, 247, 0.5);
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    cursor: pointer;
-    transition: 0.3s;
-    background: transparent;
-    color: #fff;
+    padding: 15px;
   }
-  .orb:hover { transform: scale(1.05); }
   .orb h2 {
-    font-size: 38px;
+    font-size: 36px;
     background: linear-gradient(135deg, #38bdf8, #e879f9);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
   }
-  .orb p { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+  input[type="file"] {
+    width: 190px;
+    font-size: 11px;
+    color: #fff;
+    background: #1e293b;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid #38bdf8;
+    cursor: pointer;
+  }
   #preview-box { display: none; width: 100%; text-align: center; }
   #preview-box img, #preview-box video {
-    max-height: 200px; max-width: 100%;
+    max-height: 210px; max-width: 100%;
     border-radius: 12px; border: 1px solid #38bdf8;
     margin-bottom: 12px;
   }
@@ -130,11 +127,9 @@
 <body>
 
 <div class="frame">
-  <input type="file" id="fileInput" accept="image/*,video/*" style="display:none;">
-
   <div class="header">
     <div class="brand">🛡️ sbudeepfake & AI Detector</div>
-    <button type="button" class="upload-btn-top" onclick="document.getElementById('fileInput').click()">+ Upload Media</button>
+    <span style="font-size:12px; color:#38bdf8;">v3.0 Ready</span>
   </div>
 
   <div class="grid">
@@ -147,11 +142,12 @@
       </div>
     </div>
 
-    <div class="card center-box">
-      <button type="button" class="orb" id="orb" onclick="document.getElementById('fileInput').click()">
+    <div class="card center-box" id="dropZone">
+      <div class="orb" id="orb">
         <h2>AI</h2>
-        <p>Click to Upload<br>Image or Video</p>
-      </button>
+        <input type="file" id="fileInput" accept="image/*,video/*">
+        <p style="font-size:11px; color:#94a3b8; margin-top:8px;">or drag & drop file here</p>
+      </div>
 
       <div id="preview-box">
         <img id="imgPrev" style="display:none;">
@@ -182,6 +178,7 @@
 
 <script>
   const fileInput = document.getElementById('fileInput');
+  const dropZone = document.getElementById('dropZone');
   const orb = document.getElementById('orb');
   const previewBox = document.getElementById('preview-box');
   const imgPrev = document.getElementById('imgPrev');
@@ -193,47 +190,66 @@
   const historyBox = document.getElementById('history');
 
   let detector = null;
-  let currentFileUrl = null;
+  let currentDataUrl = null;
   let fileName = "file";
   let isVideo = false;
 
-  // 1. Reliable File Upload Handler
-  fileInput.addEventListener('change', function(e) {
-    const file = e.target.files[0];
+  function loadSelectedFile(file) {
     if (!file) return;
-
     fileName = file.name.slice(0, 14);
     orb.style.display = 'none';
     previewBox.style.display = 'block';
     result.style.display = 'none';
     statusMsg.style.color = '#38bdf8';
-    statusMsg.textContent = 'File loaded. Click Detect Deepfake.';
+    statusMsg.textContent = 'Loaded: ' + file.name;
 
-    if (currentFileUrl) URL.revokeObjectURL(currentFileUrl);
-    currentFileUrl = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      currentDataUrl = e.target.result;
+      if (file.type.startsWith('image/')) {
+        isVideo = false;
+        imgPrev.src = currentDataUrl;
+        imgPrev.style.display = 'inline-block';
+        vidPrev.style.display = 'none';
+      } else {
+        isVideo = true;
+        vidPrev.src = currentDataUrl;
+        vidPrev.style.display = 'inline-block';
+        imgPrev.style.display = 'none';
+      }
+    };
+    reader.readAsDataURL(file);
+  }
 
-    if (file.type.startsWith('image/')) {
-      isVideo = false;
-      imgPrev.src = currentFileUrl;
-      imgPrev.style.display = 'inline-block';
-      vidPrev.style.display = 'none';
-    } else {
-      isVideo = true;
-      vidPrev.src = currentFileUrl;
-      vidPrev.style.display = 'inline-block';
-      imgPrev.style.display = 'none';
+  // Standard file input listener
+  fileInput.addEventListener('change', function(e) {
+    loadSelectedFile(e.target.files[0]);
+  });
+
+  // Drag and drop support directly onto the center box
+  dropZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    dropZone.style.borderColor = '#a855f7';
+  });
+  dropZone.addEventListener('dragleave', function() {
+    dropZone.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+  });
+  dropZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    dropZone.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+    if (e.dataTransfer.files.length > 0) {
+      loadSelectedFile(e.dataTransfer.files[0]);
     }
   });
 
-  // 2. Reset Handler
   resetBtn.addEventListener('click', function() {
     fileInput.value = '';
     previewBox.style.display = 'none';
     orb.style.display = 'flex';
     result.style.display = 'none';
-    statusMsg.textContent = '';
     document.getElementById('realScore').textContent = '--';
     document.getElementById('fakeScore').textContent = '--';
+    currentDataUrl = null;
   });
 
   function captureVideoFrame() {
@@ -244,9 +260,8 @@
     return canvas.toDataURL('image/png');
   }
 
-  // 3. AI Detection Handler
   scanBtn.addEventListener('click', async function() {
-    if (!currentFileUrl) return;
+    if (!currentDataUrl) return;
     scanBtn.disabled = true;
     result.style.display = 'none';
     statusMsg.style.color = '#38bdf8';
@@ -263,7 +278,7 @@
       scanBtn.textContent = '🔍 Inspecting Pixels...';
       statusMsg.textContent = 'Running Vision Transformer inference...';
 
-      const targetInput = isVideo ? captureVideoFrame() : currentFileUrl;
+      const targetInput = isVideo ? captureVideoFrame() : currentDataUrl;
       const predictions = await detector(targetInput, { top_k: 2 });
 
       let realProb = 0;
@@ -280,12 +295,3 @@
 
       const isFake = fakeProb > realProb;
       const winningScore = (isFake ? fakeProb : realProb).toFixed(1);
-
-      document.getElementById('realScore').textContent = realProb.toFixed(1) + '%';
-      document.getElementById('fakeScore').textContent = fakeProb.toFixed(1) + '%';
-      statusMsg.textContent = `Model output: ${predictions[0].label} (${(predictions[0].score * 100).toFixed(1)}%)`;
-      result.style.display = 'block';
-
-      if (isFake) {
-        result.style.background = 'rgba(239, 68, 68, 0.25)';
-        result.style.color = '#fca5a5';
