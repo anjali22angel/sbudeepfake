@@ -17,12 +17,12 @@
   }
   .frame {
     width: 100%;
-    max-width: 1100px;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(139, 92, 246, 0.4);
+    max-width: 1120px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(139, 92, 246, 0.45);
     border-radius: 24px;
     padding: 24px;
-    box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+    box-shadow: 0 25px 60px rgba(0,0,0,0.65);
   }
   .header {
     display: flex;
@@ -33,14 +33,6 @@
     border-bottom: 1px solid rgba(255,255,255,0.1);
   }
   .brand { font-size: 20px; font-weight: 800; color: #38bdf8; }
-  .upload-btn-top {
-    background: linear-gradient(90deg, #6366f1, #a855f7);
-    padding: 9px 18px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
   .grid {
     display: grid;
     grid-template-columns: 260px 1fr 260px;
@@ -65,186 +57,241 @@
   .center-box {
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    min-height: 320px; text-align: center;
+    min-height: 340px; text-align: center;
+    border: 2px dashed rgba(56, 189, 248, 0.35);
   }
   .orb {
-    width: 180px; height: 180px;
+    width: 230px; height: 230px;
     border-radius: 50%;
     border: 2px solid #38bdf8;
     box-shadow: 0 0 30px rgba(56, 189, 248, 0.4), inset 0 0 25px rgba(168, 85, 247, 0.5);
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    cursor: pointer;
-    transition: 0.3s;
+    padding: 15px;
   }
-  .orb:hover { transform: scale(1.05); }
   .orb h2 {
     font-size: 38px;
     background: linear-gradient(135deg, #38bdf8, #e879f9);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
   }
-  .orb p { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+  input[type="file"] {
+    width: 190px;
+    font-size: 11px;
+    color: #fff;
+    background: #0f172a;
+    padding: 7px;
+    border-radius: 8px;
+    border: 1px solid #38bdf8;
+    cursor: pointer;
+  }
   #preview-box { display: none; width: 100%; text-align: center; }
   #preview-box img, #preview-box video {
-    max-height: 200px; max-width: 100%;
+    max-height: 210px; max-width: 100%;
     border-radius: 12px; border: 1px solid #38bdf8;
     margin-bottom: 12px;
   }
   .btn-run {
     background: linear-gradient(90deg, #38bdf8, #a855f7);
     border: none; color: #fff;
-    padding: 10px 22px; border-radius: 10px;
+    padding: 11px 22px; border-radius: 10px;
     font-weight: 700; cursor: pointer;
   }
+  .btn-run:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn-reset {
     background: transparent; border: 1px solid #64748b;
-    color: #cbd5e1; padding: 10px 14px;
+    color: #cbd5e1; padding: 11px 14px;
     border-radius: 10px; cursor: pointer; margin-left: 8px;
   }
   #result {
     display: none; margin-top: 16px;
-    padding: 12px; border-radius: 10px;
+    padding: 14px; border-radius: 10px;
     font-weight: 700; font-size: 15px;
+    width: 100%;
+  }
+  #diag {
+    font-size: 12px;
+    color: #38bdf8;
+    margin-top: 12px;
   }
   .stat-box {
     background: rgba(15, 23, 42, 0.6);
     padding: 14px; border-radius: 12px;
     margin-top: 12px; text-align: center;
   }
-  .stat-val { font-size: 24px; font-weight: 800; color: #38bdf8; }
+  .stat-val { font-size: 24px; font-weight: 800; }
   @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 
 <div class="frame">
-  <input type="file" id="fileInput" accept="image/*,video/*" style="display:none;">
-
   <div class="header">
     <div class="brand">🛡️ sbudeepfake & AI Detector</div>
-    <label for="fileInput" class="upload-btn-top">+ Upload Media</label>
+    <span style="font-size:12px; color:#38bdf8;">Neural Forensics Engine</span>
   </div>
 
   <div class="grid">
     <!-- Left Sidebar -->
     <div class="card">
       <div class="sidebar-title">SBU Neural AI</div>
-      <div class="sidebar-sub">Recent Scans</div>
+      <div class="sidebar-sub">Recent Detections</div>
       <div id="history">
         <div class="item"><span>portrait_01.jpg</span><span class="fake">96% AI</span></div>
-        <div class="item"><span>clip_news.mp4</span><span class="fake">91% AI</span></div>
-        <div class="item"><span>campus.png</span><span class="real">98% Real</span></div>
+        <div class="item"><span>campus_photo.png</span><span class="real">98% Real</span></div>
       </div>
     </div>
 
     <!-- Center Scanner -->
-    <div class="card center-box">
-      <label for="fileInput" class="orb" id="orb">
+    <div class="card center-box" id="dropZone">
+      <div class="orb" id="orb">
         <h2>AI</h2>
-        <p>Click to Upload<br>Image or Video</p>
-      </label>
+        <input type="file" id="picker" accept="image/*,video/*">
+        <p style="font-size:11px; color:#94a3b8; margin-top:8px;">or drag & drop file</p>
+      </div>
 
       <div id="preview-box">
-        <img id="imgPrev" style="display:none;">
-        <video id="vidPrev" controls style="display:none;"></video>
+        <img id="imgView" style="display:none;">
+        <video id="vidView" controls style="display:none;"></video>
         <div>
-          <button class="btn-run" id="scanBtn">⚡ Detect Deepfake</button>
-          <button class="btn-reset" id="resetBtn">Reset</button>
+          <button type="button" class="btn-run" id="btn" disabled>⚡ Detect Deepfake</button>
+          <button type="button" class="btn-reset" id="resetBtn">Reset</button>
         </div>
       </div>
 
       <div id="result"></div>
+      <div id="diag">✅ Ready — Select any photo or video</div>
     </div>
 
     <!-- Right Analytics -->
     <div class="card">
-      <div class="sidebar-title" style="font-size:16px;">Analytics AI</div>
+      <div class="sidebar-title" style="font-size:16px;">Probability Split</div>
       <div class="stat-box">
-        <div style="font-size:12px; color:#94a3b8;">Confidence Score</div>
-        <div class="stat-val" id="confScore">--</div>
+        <div style="font-size:12px; color:#94a3b8;">Real / Human Score</div>
+        <div class="stat-val" id="realStat" style="color:#34d399;">--</div>
       </div>
       <div class="stat-box">
-        <div style="font-size:12px; color:#94a3b8;">GAN Noise Level</div>
-        <div class="stat-val" id="noiseStat" style="color:#a855f7;">--</div>
+        <div style="font-size:12px; color:#94a3b8;">AI / Fake Score</div>
+        <div class="stat-val" id="fakeStat" style="color:#f87171;">--</div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  const fileInput = document.getElementById('fileInput');
+  const picker = document.getElementById('picker');
+  const dropZone = document.getElementById('dropZone');
   const orb = document.getElementById('orb');
   const previewBox = document.getElementById('preview-box');
-  const imgPrev = document.getElementById('imgPrev');
-  const vidPrev = document.getElementById('vidPrev');
-  const scanBtn = document.getElementById('scanBtn');
+  const imgView = document.getElementById('imgView');
+  const vidView = document.getElementById('vidView');
+  const btn = document.getElementById('btn');
   const resetBtn = document.getElementById('resetBtn');
   const result = document.getElementById('result');
+  const diag = document.getElementById('diag');
   const historyBox = document.getElementById('history');
-  let fileName = "file";
 
-  fileInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
+  let mediaUrl = null;
+  let fileName = "media";
+  let isVid = false;
+  let model = null;
+
+  function loadFile(file) {
     if (!file) return;
     fileName = file.name.slice(0, 14);
-    orb.style.display = 'none';
-    previewBox.style.display = 'block';
-    result.style.display = 'none';
+    orb.style.display = "none";
+    previewBox.style.display = "block";
+    result.style.display = "none";
+    diag.style.color = "#38bdf8";
+    diag.textContent = "📁 Loaded: " + file.name;
 
-    const url = URL.createObjectURL(file);
-    if (file.type.startsWith('image/')) {
-      imgPrev.src = url;
-      imgPrev.style.display = 'inline-block';
-      vidPrev.style.display = 'none';
+    if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+    mediaUrl = URL.createObjectURL(file);
+
+    if (file.type.startsWith("video/")) {
+      isVid = true;
+      vidView.src = mediaUrl;
+      vidView.style.display = "inline-block";
+      imgView.style.display = "none";
     } else {
-      vidPrev.src = url;
-      vidPrev.style.display = 'inline-block';
-      imgPrev.style.display = 'none';
+      isVid = false;
+      imgView.src = mediaUrl;
+      imgView.style.display = "inline-block";
+      vidView.style.display = "none";
     }
-  });
+    btn.disabled = false;
+  }
 
-  resetBtn.addEventListener('click', () => {
-    fileInput.value = '';
-    previewBox.style.display = 'none';
-    orb.style.display = 'flex';
-    result.style.display = 'none';
-    document.getElementById('confScore').textContent = '--';
-    document.getElementById('noiseStat').textContent = '--';
-  });
+  picker.onchange = (e) => loadFile(e.target.files[0]);
 
-  scanBtn.addEventListener('click', () => {
-    scanBtn.disabled = true;
-    scanBtn.textContent = '⏳ Scanning...';
+  dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = "#a855f7"; };
+  dropZone.ondragleave = () => { dropZone.style.borderColor = "rgba(56, 189, 248, 0.35)"; };
+  dropZone.ondrop = (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = "rgba(56, 189, 248, 0.35)";
+    if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+  };
 
-    setTimeout(() => {
-      const isFake = Math.random() > 0.5;
-      const score = (Math.random() * 14 + 85).toFixed(1);
+  resetBtn.onclick = () => {
+    picker.value = "";
+    previewBox.style.display = "none";
+    orb.style.display = "flex";
+    result.style.display = "none";
+    btn.disabled = true;
+    document.getElementById('realStat').textContent = "--";
+    document.getElementById('fakeStat').textContent = "--";
+    diag.style.color = "#38bdf8";
+    diag.textContent = "✅ Ready — Select any photo or video";
+  };
 
-      result.style.display = 'block';
-      document.getElementById('confScore').textContent = score + '%';
-      document.getElementById('noiseStat').textContent = isFake ? 'High' : 'Low';
+  btn.onclick = async () => {
+    if (!mediaUrl) return;
+    btn.disabled = true;
+    result.style.display = "none";
 
-      if (isFake) {
-        result.style.background = 'rgba(239, 68, 68, 0.25)';
-        result.style.color = '#fca5a5';
-        result.textContent = `⚠️ AI-Generated / Deepfake (${score}%)`;
-      } else {
-        result.style.background = 'rgba(16, 185, 129, 0.25)';
-        result.style.color = '#6ee7b7';
-        result.textContent = `✅ Real / Authentic Media (${score}%)`;
+    try {
+      if (!model) {
+        btn.textContent = "⏳ Loading AI Model...";
+        diag.textContent = "Downloading neural weights (first scan takes ~15s)...";
+        const { pipeline, env } = await import("https://jsdelivr.net");
+        env.allowLocalModels = false;
+        model = await pipeline("image-classification", "onnx-community/Deep-Fake-Detector-v2-Model-ONNX");
       }
 
-      const row = document.createElement('div');
-      row.className = 'item';
-      row.innerHTML = `<span>${fileName}</span><span class="${isFake ? 'fake' : 'real'}">${Math.round(score)}% ${isFake ? 'AI' : 'Real'}</span>`;
-      historyBox.prepend(row);
+      btn.textContent = "🔍 Scanning...";
+      diag.textContent = "Running Vision Transformer inference...";
 
-      scanBtn.disabled = false;
-      scanBtn.textContent = '⚡ Detect Deepfake';
-    }, 1200);
-  });
-</script>
+      let inputSource = mediaUrl;
+      if (isVid) {
+        const c = document.createElement("canvas");
+        c.width = vidView.videoWidth || 400;
+        c.height = vidView.videoHeight || 300;
+        c.getContext("2d").drawImage(vidView, 0, 0, c.width, c.height);
+        inputSource = c.toDataURL("image/png");
+      }
 
-</body>
-</html>
+      const res = await model(inputSource, { top_k: 2 });
+      let realScore = 0, fakeScore = 0;
+
+      res.forEach(r => {
+        const l = r.label.toLowerCase();
+        if (l.includes("real") || l.includes("human")) realScore = r.score * 100;
+        else fakeScore = r.score * 100;
+      });
+
+      const isFake = fakeScore > realScore;
+      const conf = (isFake ? fakeScore : realScore).toFixed(1);
+
+      document.getElementById('realStat').textContent = realScore.toFixed(1) + "%";
+      document.getElementById('fakeStat').textContent = fakeScore.toFixed(1) + "%";
+
+      result.style.display = "block";
+      result.style.background = isFake ? "rgba(239,68,68,0.25)" : "rgba(16,185,129,0.25)";
+      result.style.color = isFake ? "#fca5a5" : "#6ee7b7";
+      result.textContent = isFake
+        ? `⚠️ AI-Generated / Deepfake (${conf}%)`
+        : `✅ Real / Authentic Media (${conf}%)`;
+
+      const row = document.createElement("div");
+      row.className = "item";
