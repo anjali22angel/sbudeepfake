@@ -112,6 +112,7 @@
     font-size: 12px;
     color: #38bdf8;
     margin-top: 10px;
+    min-height: 18px;
   }
   .stat-box {
     background: rgba(15, 23, 42, 0.6);
@@ -133,17 +134,15 @@
   </div>
 
   <div class="grid">
-    <!-- Left Sidebar -->
     <div class="card">
       <div class="sidebar-title">SBU Neural AI</div>
-      <div class="sidebar-sub">Dedicated Real vs. AI Classifier</div>
+      <div class="sidebar-sub">Real Neural Network Engine</div>
       <div id="history">
         <div class="item"><span>portrait_01.jpg</span><span class="fake">96% AI</span></div>
         <div class="item"><span>campus.png</span><span class="real">98% Real</span></div>
       </div>
     </div>
 
-    <!-- Center Scanner -->
     <div class="card center-box">
       <label for="fileInput" class="orb" id="orb">
         <h2>AI</h2>
@@ -151,19 +150,18 @@
       </label>
 
       <div id="preview-box">
-        <img id="imgPrev" style="display:none;" crossorigin="anonymous">
-        <video id="vidPrev" controls style="display:none;" crossorigin="anonymous"></video>
+        <img id="imgPrev" style="display:none;">
+        <video id="vidPrev" controls style="display:none;"></video>
         <div>
           <button class="btn-run" id="scanBtn">⚡ Detect Deepfake</button>
           <button class="btn-reset" id="resetBtn">Reset</button>
         </div>
-        <div id="status-msg"></div>
+        <div id="status-msg">Ready for neural scan</div>
       </div>
 
       <div id="result"></div>
     </div>
 
-    <!-- Right Analytics -->
     <div class="card">
       <div class="sidebar-title" style="font-size:16px;">Probability Split</div>
       <div class="stat-box">
@@ -195,6 +193,7 @@
   const historyBox = document.getElementById('history');
 
   let detector = null;
+  let currentFileUrl = null;
   let fileName = "file";
   let isVideo = false;
 
@@ -205,17 +204,19 @@
     orb.style.display = 'none';
     previewBox.style.display = 'block';
     result.style.display = 'none';
-    statusMsg.textContent = '';
+    statusMsg.textContent = 'File loaded. Click Detect Deepfake.';
 
-    const url = URL.createObjectURL(file);
+    if (currentFileUrl) URL.revokeObjectURL(currentFileUrl);
+    currentFileUrl = URL.createObjectURL(file);
+
     if (file.type.startsWith('image/')) {
       isVideo = false;
-      imgPrev.src = url;
+      imgPrev.src = currentFileUrl;
       imgPrev.style.display = 'inline-block';
       vidPrev.style.display = 'none';
     } else {
       isVideo = true;
-      vidPrev.src = url;
+      vidPrev.src = currentFileUrl;
       vidPrev.style.display = 'inline-block';
       imgPrev.style.display = 'none';
     }
@@ -231,47 +232,41 @@
     document.getElementById('fakeScore').textContent = '--';
   });
 
-  function getMediaDataUrl() {
+  function captureVideoFrame() {
     const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (isVideo) {
-      canvas.width = vidPrev.videoWidth || 400;
-      canvas.height = vidPrev.videoHeight || 300;
-      ctx.drawImage(vidPrev, 0, 0, canvas.width, canvas.height);
-    } else {
-      canvas.width = imgPrev.naturalWidth;
-      canvas.height = imgPrev.naturalHeight;
-      ctx.drawImage(imgPrev, 0, 0);
-    }
-    return canvas.toDataURL('image/jpeg', 0.95);
+    canvas.width = vidPrev.videoWidth || 400;
+    canvas.height = vidPrev.videoHeight || 300;
+    canvas.getContext('2d').drawImage(vidPrev, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
   }
 
   scanBtn.addEventListener('click', async () => {
+    if (!currentFileUrl) return;
     scanBtn.disabled = true;
     result.style.display = 'none';
 
     try {
       if (!detector) {
-        scanBtn.textContent = '⏳ Loading Deepfake Model...';
-        statusMsg.textContent = 'Downloading AI-vs-Real detector model (first run takes ~15s)...';
-        detector = await pipeline('image-classification', 'onnx-community/SMOGY-Ai-images-detector-ONNX');
+        scanBtn.textContent = '⏳ Downloading AI Model...';
+        statusMsg.textContent = 'Loading neural weights (~80MB, takes 10-20s once)...';
+        detector = await pipeline('image-classification', 'onnx-community/Deep-Fake-Detector-v2-Model-ONNX');
       }
 
-      scanBtn.textContent = '🔍 Inspecting Pixels...';
-      statusMsg.textContent = 'Comparing real camera patterns vs. AI artifacts...';
+      scanBtn.textContent = '🔍 Analyzing Uncompressed Pixels...';
+      statusMsg.textContent = 'Running Vision Transformer inference...';
 
-      const imageDataUrl = getMediaDataUrl();
-      const predictions = await detector(imageDataUrl, { top_k: 2 });
+      // Pass original uncompressed image blob URL directly (or PNG frame for video)
+      const targetInput = isVideo ? captureVideoFrame() : currentFileUrl;
+      const predictions = await detector(targetInput, { top_k: 2 });
 
-      // Extract exact probabilities for Real/Human vs Artificial/Fake
       let realProb = 0;
       let fakeProb = 0;
 
       for (const item of predictions) {
         const lbl = item.label.toLowerCase();
-        if (lbl.includes('human') || lbl.includes('real')) {
+        if (lbl.includes('real') || lbl.includes('human')) {
           realProb = item.score * 100;
-        } else if (lbl.includes('artificial') || lbl.includes('ai') || lbl.includes('fake')) {
+        } else if (lbl.includes('deepfake') || lbl.includes('fake') || lbl.includes('artificial')) {
           fakeProb = item.score * 100;
         }
       }
@@ -281,17 +276,17 @@
 
       document.getElementById('realScore').textContent = realProb.toFixed(1) + '%';
       document.getElementById('fakeScore').textContent = fakeProb.toFixed(1) + '%';
-      statusMsg.textContent = 'Analysis Complete';
+      statusMsg.textContent = `Raw model output: ${predictions[0].label} (${(predictions[0].score*100).toFixed(1)}%)`;
       result.style.display = 'block';
 
       if (isFake) {
         result.style.background = 'rgba(239, 68, 68, 0.25)';
         result.style.color = '#fca5a5';
-        result.textContent = `⚠️ AI-Generated / Fake Image (${winningScore}% confidence)`;
+        result.textContent = `⚠️ AI-Generated / Deepfake (${winningScore}% confidence)`;
       } else {
         result.style.background = 'rgba(16, 185, 129, 0.25)';
         result.style.color = '#6ee7b7';
-        result.textContent = `✅ Real / Authentic Photo (${winningScore}% confidence)`;
+        result.textContent = `✅ Real / Authentic Media (${winningScore}% confidence)`;
       }
 
       const row = document.createElement('div');
