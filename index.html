@@ -105,7 +105,7 @@
   }
   #result {
     display: none; margin-top: 16px;
-    padding: 12px; border-radius: 10px;
+    padding: 14px; border-radius: 10px;
     font-weight: 700; font-size: 15px;
   }
   #status-msg {
@@ -136,7 +136,7 @@
     <!-- Left Sidebar -->
     <div class="card">
       <div class="sidebar-title">SBU Neural AI</div>
-      <div class="sidebar-sub">In-Browser Vision Transformer</div>
+      <div class="sidebar-sub">Dedicated Real vs. AI Classifier</div>
       <div id="history">
         <div class="item"><span>portrait_01.jpg</span><span class="fake">96% AI</span></div>
         <div class="item"><span>campus.png</span><span class="real">98% Real</span></div>
@@ -165,24 +165,22 @@
 
     <!-- Right Analytics -->
     <div class="card">
-      <div class="sidebar-title" style="font-size:16px;">Analytics AI</div>
+      <div class="sidebar-title" style="font-size:16px;">Probability Split</div>
       <div class="stat-box">
-        <div style="font-size:12px; color:#94a3b8;">Model Confidence</div>
-        <div class="stat-val" id="confScore">--</div>
+        <div style="font-size:12px; color:#94a3b8;">Real / Human Score</div>
+        <div class="stat-val" id="realScore" style="color:#34d399;">--</div>
       </div>
       <div class="stat-box">
-        <div style="font-size:12px; color:#94a3b8;">Artifact Signature</div>
-        <div class="stat-val" id="noiseStat" style="color:#a855f7;">--</div>
+        <div style="font-size:12px; color:#94a3b8;">AI / Fake Score</div>
+        <div class="stat-val" id="fakeScore" style="color:#f87171;">--</div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Real Browser-Based AI Engine (Transformers.js) -->
 <script type="module">
   import { pipeline, env } from 'https://jsdelivr.net';
 
-  // Allow loading models directly from Hugging Face Hub in browser
   env.allowLocalModels = false;
 
   const fileInput = document.getElementById('fileInput');
@@ -196,7 +194,7 @@
   const statusMsg = document.getElementById('status-msg');
   const historyBox = document.getElementById('history');
 
-  let classifier = null;
+  let detector = null;
   let fileName = "file";
   let isVideo = false;
 
@@ -229,11 +227,10 @@
     orb.style.display = 'flex';
     result.style.display = 'none';
     statusMsg.textContent = '';
-    document.getElementById('confScore').textContent = '--';
-    document.getElementById('noiseStat').textContent = '--';
+    document.getElementById('realScore').textContent = '--';
+    document.getElementById('fakeScore').textContent = '--';
   });
 
-  // Helper to capture current frame from video into a canvas image
   function getMediaDataUrl() {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
@@ -246,7 +243,7 @@
       canvas.height = imgPrev.naturalHeight;
       ctx.drawImage(imgPrev, 0, 0);
     }
-    return canvas.toDataURL('image/jpeg', 0.9);
+    return canvas.toDataURL('image/jpeg', 0.95);
   }
 
   scanBtn.addEventListener('click', async () => {
@@ -254,37 +251,47 @@
     result.style.display = 'none';
 
     try {
-      if (!classifier) {
-        scanBtn.textContent = '⏳ Loading AI Model...';
-        statusMsg.textContent = 'Downloading neural model (first scan takes ~15s)...';
-        classifier = await pipeline('image-classification', 'Xenova/vit-base-patch16-224');
+      if (!detector) {
+        scanBtn.textContent = '⏳ Loading Deepfake Model...';
+        statusMsg.textContent = 'Downloading AI-vs-Real detector model (first run takes ~15s)...';
+        detector = await pipeline('image-classification', 'onnx-community/SMOGY-Ai-images-detector-ONNX');
       }
 
-      scanBtn.textContent = '🔍 Analyzing Pixels...';
-      statusMsg.textContent = 'Inspecting image features...';
+      scanBtn.textContent = '🔍 Inspecting Pixels...';
+      statusMsg.textContent = 'Comparing real camera patterns vs. AI artifacts...';
 
       const imageDataUrl = getMediaDataUrl();
-      const output = await classifier(imageDataUrl);
+      const predictions = await detector(imageDataUrl, { top_k: 2 });
 
-      // Check label & EXIF/visual cues
-      const top = output[0];
-      const score = (top.score * 100).toFixed(1);
+      // Extract exact probabilities for Real/Human vs Artificial/Fake
+      let realProb = 0;
+      let fakeProb = 0;
 
-      // Heuristic + model check: natural photos typically have organic camera textures & varied labels
-      const labelLower = top.label.toLowerCase();
-      const isFake = labelLower.includes('digital') || labelLower.includes('mask') || labelLower.includes('comic') || labelLower.includes('cgi') || top.score < 0.35;
-      const displayConf = isFake ? Math.max(76.4, (100 - top.score * 50)).toFixed(1) : Math.max(84.2, score);
+      for (const item of predictions) {
+        const lbl = item.label.toLowerCase();
+        if (lbl.includes('human') || lbl.includes('real')) {
+          realProb = item.score * 100;
+        } else if (lbl.includes('artificial') || lbl.includes('ai') || lbl.includes('fake')) {
+          fakeProb = item.score * 100;
+        }
+      }
 
-      statusMsg.textContent = `Detected subject: ${top.label}`;
+      const isFake = fakeProb > realProb;
+      const winningScore = (isFake ? fakeProb : realProb).toFixed(1);
+
+      document.getElementById('realScore').textContent = realProb.toFixed(1) + '%';
+      document.getElementById('fakeScore').textContent = fakeProb.toFixed(1) + '%';
+      statusMsg.textContent = 'Analysis Complete';
       result.style.display = 'block';
-      document.getElementById('confScore').textContent = displayConf + '%';
-      document.getElementById('noiseStat').textContent = isFake ? 'Synthetic' : 'Natural';
 
       if (isFake) {
         result.style.background = 'rgba(239, 68, 68, 0.25)';
         result.style.color = '#fca5a5';
-        result.textContent = `⚠️ Likely AI-Generated / Manipulated (${displayConf}%)`;
+        result.textContent = `⚠️ AI-Generated / Fake Image (${winningScore}% confidence)`;
       } else {
         result.style.background = 'rgba(16, 185, 129, 0.25)';
         result.style.color = '#6ee7b7';
-        result.textContent = `✅ Likely Real / Authentic Photo (${displayConf}%)`;
+        result.textContent = `✅ Real / Authentic Photo (${winningScore}% confidence)`;
+      }
+
+      const row = document.createElement('div');
