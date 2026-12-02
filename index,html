@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Baseline AI-generated/deepfake image and video detector.
+
+This runs a Hugging Face image-classification model on an image or sampled
+video frames. Treat results as a screening signal, not proof of authenticity.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import cv2
+import torch
+from PIL import Image, ImageOps
+from transformers import AutoImageProcessor, AutoModelForImageClassification
+
+DEFAULT_MODEL = "dima806/deepfake_vs_real_image_detection"
+
+
+def canonical_class(label: str) -> str | None:
+    """Map common model labels to fake/real, if the model exposes them."""
+    value = label.lower().replace("_", " ").replace("-", " ")
+    if any(word in value for word in ("fake", "deepfake", "synthetic", "generated", "ai")):
+        return "fake"
+    if any(word in value for word in ("real", "authentic", "genuine", "original")):
+        return "real"
+    return None
+
+
+class Detector:
+    def __init__(self, model_name: str) -> None:
+        self.processor = AutoImageProcessor.from_pretrained(model_name)
+        self.model = AutoModelForImageClassification.from_pretrained(model_name)
+        self.model.eval()
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.model.to(self.device)
+
+    @torch.inference_mode()
+    def predict(self, image: Image.Image) -> dict[str, Any]:
+        inputs = self.processor(images=image.convert("RGB"), return_tensors="pt")
+        inputs = {key: value.to(self.device) for key, value in inputs.items()}
+        probabilities = torch.softmax(self.model(**inputs).logits[0], dim=-1).cpu().tolist()
+        labels = self.model.config.id2label
+        scores: dict[str, float] = {}
+        for index, probability in enumerate(probabilities):
+            label = str(labels.get(index, labels.get(str(index), f"class_{index}")))
+            scores[label] = float(probability)
+        fake_score = sum(score for label, score in scores.items() if canonical_class(label) == "fake")
+        real_score = sum(score for label, score in scores.items() if canonical_class(label) == "real")
+        has_fake_label = any(canonical_class(label) == "fake" for label in scores)
+        has_real_label = any(canonical_class(label) == "real" for label in scores)
+        return {
+            "class_probabilities": scores,
+            "fake_probability": fake_score if has_fake_label else None,
+            "real_probability": real_score if has_real_label else None,
+        }
+
+
+def verdict(fake_probability: float | None, real_probability: float | None, threshold: float) -> str:
+    if fake_probability is not None and fake_probability >= threshold:
+        return "likely_ai_generated_or_manipulated"
+    if real_probability is not None and real_probability >= threshold:
+        return "likely_real"
+    return "inconclusive"
+
+
+def open_image(path: Path) -> Image.Image:
+    with Image.open(path) as image:
+        return ImageOps.exif_transpose(image).convert("RGB")
+
+
+def detect_image(detector: Detector, path: Path, threshold: float) -> dict[str, Any]:
+    prediction = detector.predict(open_image(path))
+    prediction.update({"media_type": "image", "file": str(path), "verdict": verdict(
+        prediction["fake_probability"], prediction["real_probability"], threshold
+    )})
+    return prediction
+
+
+def detect_video(
+    detector: Detector, path: Path, threshold: float, interval: float, max_frames: int
+) -> dict[str, Any]:
+    capture = cv2.VideoCapture(str(path))
+    if not capture.isOpened():
+        raise ValueError(f"Could not open video: {path}")
+
+    frame_predictions: list[dict[str, Any]] = []
+    try:
+        fps = capture.get(cv2.CAP_PROP_FPS)
+        frame_count = capture.get(cv2.CAP_PROP_FRAME_COUNT)
+        duration = frame_count / fps if fps and fps > 0 else None
+        timestamp = 0.0
+        while len(frame_predictions) < max_frames:
+            if duration is not None and timestamp >= duration:
+                break
+            capture.set(cv2.CAP_PROP_POS_MSEC, timestamp * 1000)
+            ok, frame = capture.read()
+            if not ok:
+                break
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            frame_predictions.append(detector.predict(Image.fromarray(rgb)))
+            timestamp += interval
+    finally:
+        capture.release()
+
+    if not frame_predictions:
+        raise ValueError(f"No decodable frames found in video: {path}")
+
+    labels = set().union(*(prediction["class_probabilities"] for prediction in frame_predictions))
+    average_scores = {
+        label: sum(p["class_probabilities"].get(label, 0.0) for p in frame_predictions) / len(frame_predictions)
+        for label in sorted(labels)
+    }
+    fake_labels = [label for label in average_scores if canonical_class(label) == "fake"]
+    real_labels = [label for label in average_scores if canonical_class(label) == "real"]
+    fake_probability = sum(average_scores[label] for label in fake_labels) if fake_labels else None
+    real_probability = sum(average_scores[label] for label in real_labels) if real_labels else None
+
+    return {
+        "media_type": "video",
+        "file": str(path),
+        "sampled_frames": len(frame_predictions),
+        "sampling_interval_seconds": interval,
+        "average_class_probabilities": average_scores,
+        "fake_probability": fake_probability,
+        "real_probability": real_probability,
+        "verdict": verdict(fake_probability, real_probability, threshold),
+        "note": "Video result is the mean of sampled-frame scores; it may miss brief manipulations.",
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path, help="Path to an image or video file")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Hugging Face image-classification model ID")
+    parser.add_argument("--threshold", type=float, default=0.75, help="Confidence required for a likely verdict (0-1)")
+    parser.add_argument("--interval", type=float, default=1.0, help="Seconds between sampled video frames")
+    parser.add_argument("--max-frames", type=int, default=24, help="Maximum video frames to analyze")
+    args = parser.parse_args()
+
+    if not 0 < args.threshold <= 1:
+        parser.error("--threshold must be greater than 0 and at most 1")
+    if args.interval <= 0 or args.max_frames < 1:
+        parser.error("--interval must be positive and --max-frames must be at least 1")
+    if not args.file.is_file():
+        parser.error(f"file does not exist: {args.file}")
+
+    try:
+        detector = Detector(args.model)
+        suffix = args.file.suffix.lower()
+        if suffix in {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}:
+            result = detect_image(detector, args.file, args.threshold)
+        elif suffix in {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v"}:
+            result = detect_video(detector, args.file, args.threshold, args.interval, args.max_frames)
+        else:
+            parser.error(f"unsupported file type: {suffix or '(no extension)'}")
+            return 2
+        print(json.dumps(result, indent=2))
+        return 0
+    except Exception as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
