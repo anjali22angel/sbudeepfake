@@ -35,6 +35,8 @@
   .brand { font-size: 20px; font-weight: 800; color: #38bdf8; }
   .upload-btn-top {
     background: linear-gradient(90deg, #6366f1, #a855f7);
+    color: #fff;
+    border: none;
     padding: 9px 18px;
     border-radius: 10px;
     font-size: 13px;
@@ -76,6 +78,8 @@
     align-items: center; justify-content: center;
     cursor: pointer;
     transition: 0.3s;
+    background: transparent;
+    color: #fff;
   }
   .orb:hover { transform: scale(1.05); }
   .orb h2 {
@@ -130,7 +134,7 @@
 
   <div class="header">
     <div class="brand">🛡️ sbudeepfake & AI Detector</div>
-    <label for="fileInput" class="upload-btn-top">+ Upload Media</label>
+    <button type="button" class="upload-btn-top" onclick="document.getElementById('fileInput').click()">+ Upload Media</button>
   </div>
 
   <div class="grid">
@@ -144,17 +148,17 @@
     </div>
 
     <div class="card center-box">
-      <label for="fileInput" class="orb" id="orb">
+      <button type="button" class="orb" id="orb" onclick="document.getElementById('fileInput').click()">
         <h2>AI</h2>
         <p>Click to Upload<br>Image or Video</p>
-      </label>
+      </button>
 
       <div id="preview-box">
         <img id="imgPrev" style="display:none;">
         <video id="vidPrev" controls style="display:none;"></video>
         <div>
-          <button class="btn-run" id="scanBtn">⚡ Detect Deepfake</button>
-          <button class="btn-reset" id="resetBtn">Reset</button>
+          <button type="button" class="btn-run" id="scanBtn">⚡ Detect Deepfake</button>
+          <button type="button" class="btn-reset" id="resetBtn">Reset</button>
         </div>
         <div id="status-msg">Ready for neural scan</div>
       </div>
@@ -176,11 +180,7 @@
   </div>
 </div>
 
-<script type="module">
-  import { pipeline, env } from 'https://jsdelivr.net';
-
-  env.allowLocalModels = false;
-
+<script>
   const fileInput = document.getElementById('fileInput');
   const orb = document.getElementById('orb');
   const previewBox = document.getElementById('preview-box');
@@ -197,13 +197,16 @@
   let fileName = "file";
   let isVideo = false;
 
-  fileInput.addEventListener('change', (e) => {
+  // 1. Reliable File Upload Handler
+  fileInput.addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
+
     fileName = file.name.slice(0, 14);
     orb.style.display = 'none';
     previewBox.style.display = 'block';
     result.style.display = 'none';
+    statusMsg.style.color = '#38bdf8';
     statusMsg.textContent = 'File loaded. Click Detect Deepfake.';
 
     if (currentFileUrl) URL.revokeObjectURL(currentFileUrl);
@@ -222,7 +225,8 @@
     }
   });
 
-  resetBtn.addEventListener('click', () => {
+  // 2. Reset Handler
+  resetBtn.addEventListener('click', function() {
     fileInput.value = '';
     previewBox.style.display = 'none';
     orb.style.display = 'flex';
@@ -240,22 +244,25 @@
     return canvas.toDataURL('image/png');
   }
 
-  scanBtn.addEventListener('click', async () => {
+  // 3. AI Detection Handler
+  scanBtn.addEventListener('click', async function() {
     if (!currentFileUrl) return;
     scanBtn.disabled = true;
     result.style.display = 'none';
+    statusMsg.style.color = '#38bdf8';
 
     try {
       if (!detector) {
-        scanBtn.textContent = '⏳ Downloading AI Model...';
-        statusMsg.textContent = 'Loading neural weights (~80MB, takes 10-20s once)...';
+        scanBtn.textContent = '⏳ Loading AI Model...';
+        statusMsg.textContent = 'Downloading neural weights (~80MB, takes 10-20s once)...';
+        const { pipeline, env } = await import('https://jsdelivr.net');
+        env.allowLocalModels = false;
         detector = await pipeline('image-classification', 'onnx-community/Deep-Fake-Detector-v2-Model-ONNX');
       }
 
-      scanBtn.textContent = '🔍 Analyzing Uncompressed Pixels...';
+      scanBtn.textContent = '🔍 Inspecting Pixels...';
       statusMsg.textContent = 'Running Vision Transformer inference...';
 
-      // Pass original uncompressed image blob URL directly (or PNG frame for video)
       const targetInput = isVideo ? captureVideoFrame() : currentFileUrl;
       const predictions = await detector(targetInput, { top_k: 2 });
 
@@ -276,17 +283,9 @@
 
       document.getElementById('realScore').textContent = realProb.toFixed(1) + '%';
       document.getElementById('fakeScore').textContent = fakeProb.toFixed(1) + '%';
-      statusMsg.textContent = `Raw model output: ${predictions[0].label} (${(predictions[0].score*100).toFixed(1)}%)`;
+      statusMsg.textContent = `Model output: ${predictions[0].label} (${(predictions[0].score * 100).toFixed(1)}%)`;
       result.style.display = 'block';
 
       if (isFake) {
         result.style.background = 'rgba(239, 68, 68, 0.25)';
         result.style.color = '#fca5a5';
-        result.textContent = `⚠️ AI-Generated / Deepfake (${winningScore}% confidence)`;
-      } else {
-        result.style.background = 'rgba(16, 185, 129, 0.25)';
-        result.style.color = '#6ee7b7';
-        result.textContent = `✅ Real / Authentic Media (${winningScore}% confidence)`;
-      }
-
-      const row = document.createElement('div');
