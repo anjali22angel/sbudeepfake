@@ -159,7 +159,7 @@
       </div>
 
       <div id="result"></div>
-      <div id="diag">Waiting for script...</div>
+      <div id="diag">✅ Script Active — Select a photo or video</div>
     </div>
 
     <div class="card">
@@ -181,8 +181,6 @@
   let fileName = "media";
   let isVid = false;
   let model = null;
-
-  document.getElementById('diag').textContent = "✅ Script Active — Select a photo or video";
 
   function loadFile(file) {
     if (!file) return;
@@ -289,3 +287,11 @@
       diag.style.color = "#f87171";
       diag.textContent = "❌ Error: " + err.message;
     }
+
+    btn.disabled = false;
+    btn.textContent = "⚡ Detect Deepfake";
+  }
+</script>
+
+</body>
+</html>
