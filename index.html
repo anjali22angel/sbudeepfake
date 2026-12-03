@@ -133,7 +133,6 @@
   </div>
 
   <div class="grid">
-    <!-- Left Sidebar -->
     <div class="card">
       <div class="sidebar-title">SBU Neural AI</div>
       <div class="sidebar-sub">Recent Detections</div>
@@ -143,11 +142,10 @@
       </div>
     </div>
 
-    <!-- Center Scanner -->
     <div class="card center-box" id="dropZone">
       <div class="orb" id="orb">
         <h2>AI</h2>
-        <input type="file" id="picker" accept="image/*,video/*">
+        <input type="file" id="picker" accept="image/*,video/*" onchange="loadFile(this.files[0])">
         <p style="font-size:11px; color:#94a3b8; margin-top:8px;">or drag & drop file</p>
       </div>
 
@@ -155,16 +153,15 @@
         <img id="imgView" style="display:none;">
         <video id="vidView" controls style="display:none;"></video>
         <div>
-          <button type="button" class="btn-run" id="btn" disabled>⚡ Detect Deepfake</button>
-          <button type="button" class="btn-reset" id="resetBtn">Reset</button>
+          <button type="button" class="btn-run" id="btn" onclick="runScan()">⚡ Detect Deepfake</button>
+          <button type="button" class="btn-reset" onclick="resetApp()">Reset</button>
         </div>
       </div>
 
       <div id="result"></div>
-      <div id="diag">✅ Ready — Select any photo or video</div>
+      <div id="diag">Waiting for script...</div>
     </div>
 
-    <!-- Right Analytics -->
     <div class="card">
       <div class="sidebar-title" style="font-size:16px;">Probability Split</div>
       <div class="stat-box">
@@ -180,34 +177,29 @@
 </div>
 
 <script>
-  const picker = document.getElementById('picker');
-  const dropZone = document.getElementById('dropZone');
-  const orb = document.getElementById('orb');
-  const previewBox = document.getElementById('preview-box');
-  const imgView = document.getElementById('imgView');
-  const vidView = document.getElementById('vidView');
-  const btn = document.getElementById('btn');
-  const resetBtn = document.getElementById('resetBtn');
-  const result = document.getElementById('result');
-  const diag = document.getElementById('diag');
-  const historyBox = document.getElementById('history');
-
   let mediaUrl = null;
   let fileName = "media";
   let isVid = false;
   let model = null;
 
+  document.getElementById('diag').textContent = "✅ Script Active — Select a photo or video";
+
   function loadFile(file) {
     if (!file) return;
     fileName = file.name.slice(0, 14);
-    orb.style.display = "none";
-    previewBox.style.display = "block";
-    result.style.display = "none";
+    document.getElementById('orb').style.display = "none";
+    document.getElementById('preview-box').style.display = "block";
+    document.getElementById('result').style.display = "none";
+
+    const diag = document.getElementById('diag');
     diag.style.color = "#38bdf8";
     diag.textContent = "📁 Loaded: " + file.name;
 
     if (mediaUrl) URL.revokeObjectURL(mediaUrl);
     mediaUrl = URL.createObjectURL(file);
+
+    const imgView = document.getElementById('imgView');
+    const vidView = document.getElementById('vidView');
 
     if (file.type.startsWith("video/")) {
       isVid = true;
@@ -220,35 +212,28 @@
       imgView.style.display = "inline-block";
       vidView.style.display = "none";
     }
-    btn.disabled = false;
   }
 
-  picker.onchange = (e) => loadFile(e.target.files[0]);
-
-  dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = "#a855f7"; };
-  dropZone.ondragleave = () => { dropZone.style.borderColor = "rgba(56, 189, 248, 0.35)"; };
-  dropZone.ondrop = (e) => {
-    e.preventDefault();
-    dropZone.style.borderColor = "rgba(56, 189, 248, 0.35)";
-    if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
-  };
-
-  resetBtn.onclick = () => {
-    picker.value = "";
-    previewBox.style.display = "none";
-    orb.style.display = "flex";
-    result.style.display = "none";
-    btn.disabled = true;
+  function resetApp() {
+    document.getElementById('picker').value = "";
+    document.getElementById('preview-box').style.display = "none";
+    document.getElementById('orb').style.display = "flex";
+    document.getElementById('result').style.display = "none";
     document.getElementById('realStat').textContent = "--";
     document.getElementById('fakeStat').textContent = "--";
-    diag.style.color = "#38bdf8";
-    diag.textContent = "✅ Ready — Select any photo or video";
-  };
+    document.getElementById('diag').textContent = "✅ Script Active — Select a photo or video";
+    mediaUrl = null;
+  }
 
-  btn.onclick = async () => {
+  async function runScan() {
     if (!mediaUrl) return;
+    const btn = document.getElementById('btn');
+    const result = document.getElementById('result');
+    const diag = document.getElementById('diag');
+
     btn.disabled = true;
     result.style.display = "none";
+    diag.style.color = "#38bdf8";
 
     try {
       if (!model) {
@@ -264,6 +249,7 @@
 
       let inputSource = mediaUrl;
       if (isVid) {
+        const vidView = document.getElementById('vidView');
         const c = document.createElement("canvas");
         c.width = vidView.videoWidth || 400;
         c.height = vidView.videoHeight || 300;
@@ -295,3 +281,11 @@
 
       const row = document.createElement("div");
       row.className = "item";
+      row.innerHTML = `<span>${fileName}</span><span class="${isFake ? 'fake' : 'real'}">${Math.round(conf)}% ${isFake ? 'AI' : 'Real'}</span>`;
+      document.getElementById('history').prepend(row);
+
+      diag.textContent = "✅ Neural scan complete";
+    } catch (err) {
+      diag.style.color = "#f87171";
+      diag.textContent = "❌ Error: " + err.message;
+    }
