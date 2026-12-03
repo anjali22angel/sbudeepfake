@@ -126,7 +126,7 @@
         diag.textContent = "Downloading neural weights (first scan takes ~15s)...";
         const { pipeline, env } = await import("https://jsdelivr.net");
         env.allowLocalModels = false;
-        model = await pipeline("image-classification", "onnx-community/Deep-Fake-Detector-v2-Model-ONNX");
+        model = await pipeline("image-classification", "onnx-community/ai-image-detect-distilled-ONNX");
       }
 
       btn.textContent = "🔍 Scanning...";
@@ -144,7 +144,7 @@
       let realScore = 0, fakeScore = 0;
       res.forEach(r => {
         const l = r.label.toLowerCase();
-        if (l.includes("real") || l.includes("human")) realScore = r.score * 100;
+        if (l.includes("real") || l.includes("human") || l === "label_0") realScore = r.score * 100;
         else fakeScore = r.score * 100;
       });
 
@@ -162,7 +162,7 @@
       row.className = "item";
       row.innerHTML = `<span>${fileName}</span><span class="${isFake ? 'fake' : 'real'}">${Math.round(conf)}% ${isFake ? 'AI' : 'Real'}</span>`;
       document.getElementById('history').prepend(row);
-      diag.textContent = "✅ Neural scan complete";
+      diag.textContent = "✅ Neural scan complete (" + res[0].label + ")";
     } catch (err) {
       diag.style.color = "#f87171";
       diag.textContent = "❌ Error: " + err.message;
