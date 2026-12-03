@@ -5,183 +5,314 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>sbudeepfake & AI Detector</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-  body { min-height: 100vh; background: radial-gradient(circle at 20% 20%, #1e1b4b, #090d16 60%, #170f2e); color: #fff; display: flex; align-items: center; justify-content: center; padding: 20px; }
-  .frame { width: 100%; max-width: 1050px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 24px; padding: 24px; box-shadow: 0 25px 60px rgba(0,0,0,0.65); }
-  .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-  .brand { font-size: 20px; font-weight: 800; color: #38bdf8; }
-  .grid { display: grid; grid-template-columns: 240px 1fr 240px; gap: 18px; }
-  .card { background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 18px; padding: 20px; }
-  .item { display: flex; justify-content: space-between; background: rgba(15, 23, 42, 0.6); padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 8px; }
-  .fake { color: #f87171; font-weight: bold; }
-  .real { color: #34d399; font-weight: bold; }
-  .center-box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 330px; text-align: center; border: 2px dashed rgba(56, 189, 248, 0.35); }
-  .orb { width: 220px; height: 220px; border-radius: 50%; border: 2px solid #38bdf8; box-shadow: 0 0 30px rgba(56, 189, 248, 0.4), inset 0 0 25px rgba(168, 85, 247, 0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; }
-  .orb h2 { font-size: 38px; background: linear-gradient(135deg, #38bdf8, #e879f9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
-  input[type="file"] { width: 185px; font-size: 11px; color: #fff; background: #0f172a; padding: 7px; border-radius: 8px; border: 1px solid #38bdf8; cursor: pointer; }
-  #preview-box { display: none; width: 100%; text-align: center; }
-  #preview-box img, #preview-box video { max-height: 200px; max-width: 100%; border-radius: 12px; border: 1px solid #38bdf8; margin-bottom: 12px; }
-  .btn-run { background: linear-gradient(90deg, #38bdf8, #a855f7); border: none; color: #fff; padding: 11px 22px; border-radius: 10px; font-weight: 700; cursor: pointer; }
-  .btn-run:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn-reset { background: transparent; border: 1px solid #64748b; color: #cbd5e1; padding: 11px 14px; border-radius: 10px; cursor: pointer; margin-left: 8px; }
-  #result { display: none; margin-top: 16px; padding: 14px; border-radius: 10px; font-weight: 700; font-size: 15px; width: 100%; }
-  #diag { font-size: 12px; color: #38bdf8; margin-top: 12px; }
-  .stat-box { background: rgba(15, 23, 42, 0.6); padding: 14px; border-radius: 12px; margin-top: 12px; text-align: center; }
-  .stat-val { font-size: 24px; font-weight: 800; }
-  @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #090d16 0%, #1e1b4b 50%, #0f172a 100%);
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 1060px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 24px;
+    padding: 28px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .logo {
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #38bdf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .badge {
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr 240px;
+    gap: 20px;
+  }
+  .panel {
+    background: rgba(30, 41, 59, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .panel-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 14px;
+  }
+  .history-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.65);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .tag-ai { color: #f87171; font-weight: 700; }
+  .tag-real { color: #34d399; font-weight: 700; }
+
+  /* Center Upload & Preview Area */
+  .scanner-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 350px;
+    border: 2px dashed rgba(56, 189, 248, 0.4);
+    text-align: center;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .scanner-zone.dragover {
+    border-color: #c084fc;
+    background: rgba(192, 132, 252, 0.08);
+  }
+  .upload-trigger {
+    display: inline-block;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    color: #0f172a;
+    font-weight: 800;
+    padding: 14px 28px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 15px;
+    box-shadow: 0 10px 25px rgba(56, 189, 248, 0.35);
+    transition: transform 0.2s;
+  }
+  .upload-trigger:hover { transform: translateY(-2px); }
+  .upload-hint { font-size: 13px; color: #94a3b8; margin-top: 12px; }
+
+  #previewSection { display: none; width: 100%; }
+  #imagePreview, #videoPreview {
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 12px;
+    border: 2px solid #38bdf8;
+    margin-bottom: 16px;
+  }
+  .btn-group { display: flex; justify-content: center; gap: 10px; }
+  .btn-scan {
+    background: linear-gradient(90deg, #38bdf8, #a855f7);
+    color: #fff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-scan:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-clear {
+    background: transparent;
+    color: #cbd5e1;
+    border: 1px solid #64748b;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  #verdictBanner {
+    display: none;
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  #statusText {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #38bdf8;
+  }
+
+  /* Right Metrics */
+  .metric-card {
+    background: rgba(15, 23, 42, 0.65);
+    padding: 16px;
+    border-radius: 12px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .metric-label { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+  .metric-value { font-size: 26px; font-weight: 800; }
+
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 
-<div class="frame">
-  <div class="header">
-    <div class="brand">🛡️ sbudeepfake & AI Detector</div>
-    <span style="font-size:12px; color:#38bdf8;">Local Forensic Engine</span>
+<div class="container">
+  <div class="topbar">
+    <div class="logo">🛡️ sbudeepfake & AI Detector</div>
+    <div class="badge">Forensic Engine v4.0</div>
   </div>
 
-  <div class="grid">
-    <div class="card">
-      <div style="font-size:18px; font-weight:800; color:#e0e7ff; margin-bottom:4px;">SBU Neural AI</div>
-      <div style="font-size:12px; color:#94a3b8; margin-bottom:14px;">Recent Detections</div>
-      <div id="history">
-        <div class="item"><span>portrait_01.jpg</span><span class="fake">96% AI</span></div>
-        <div class="item"><span>campus.png</span><span class="real">98% Real</span></div>
+  <div class="layout">
+    <!-- Left Panel: History -->
+    <div class="panel">
+      <div class="panel-title">Recent Scans</div>
+      <div id="scanHistory">
+        <div class="history-row"><span>sample_ai.jpg</span><span class="tag-ai">95% AI</span></div>
+        <div class="history-row"><span>camera_01.jpg</span><span class="tag-real">97% Real</span></div>
       </div>
     </div>
 
-    <div class="card center-box">
-      <div class="orb" id="orb">
-        <h2>AI</h2>
-        <input type="file" id="picker" accept="image/*,video/*" onchange="loadFile(this.files[0])">
+    <!-- Center Panel: Upload & Scanner -->
+    <div class="panel scanner-zone" id="dropArea">
+      <div id="uploadPrompt">
+        <label for="mediaInput" class="upload-trigger">📁 Choose Photo or Video</label>
+        <input type="file" id="mediaInput" accept="image/*,video/*" style="display:none;">
+        <p class="upload-hint">or drag and drop your file anywhere in this box</p>
       </div>
 
-      <div id="preview-box">
-        <img id="imgView" style="display:none;">
-        <video id="vidView" controls style="display:none;"></video>
-        <div>
-          <button type="button" class="btn-run" id="btn" onclick="runScan()">⚡ Detect Deepfake</button>
-          <button type="button" class="btn-reset" onclick="resetApp()">Reset</button>
+      <div id="previewSection">
+        <img id="imagePreview" style="display:none;" alt="Uploaded preview">
+        <video id="videoPreview" controls style="display:none;"></video>
+        <div class="btn-group">
+          <button type="button" class="btn-scan" id="analyzeBtn">⚡ Analyze Media</button>
+          <button type="button" class="btn-clear" id="resetBtn">Upload Another</button>
         </div>
       </div>
 
-      <div id="result"></div>
-      <div id="diag">✅ Ready — Select a photo or video</div>
+      <div id="verdictBanner"></div>
+      <div id="statusText">Ready — Waiting for media upload</div>
     </div>
 
-    <div class="card">
-      <div style="font-size:16px; font-weight:800; color:#e0e7ff;">Probability Split</div>
-      <div class="stat-box">
-        <div style="font-size:12px; color:#94a3b8;">Real / Human Score</div>
-        <div class="stat-val" id="realStat" style="color:#34d399;">--</div>
+    <!-- Right Panel: Scores -->
+    <div class="panel">
+      <div class="panel-title">Detection Scores</div>
+      <div class="metric-card">
+        <div class="metric-label">Authentic / Real</div>
+        <div class="metric-value" id="realScoreDisplay" style="color:#34d399;">--</div>
       </div>
-      <div class="stat-box">
-        <div style="font-size:12px; color:#94a3b8;">AI / Fake Score</div>
-        <div class="stat-val" id="fakeStat" style="color:#f87171;">--</div>
+      <div class="metric-card">
+        <div class="metric-label">AI / Deepfake</div>
+        <div class="metric-value" id="aiScoreDisplay" style="color:#f87171;">--</div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  let mediaUrl = null, rawFile = null, fileName = "media", isVid = false;
+document.addEventListener("DOMContentLoaded", function () {
+  const mediaInput = document.getElementById("mediaInput");
+  const dropArea = document.getElementById("dropArea");
+  const uploadPrompt = document.getElementById("uploadPrompt");
+  const previewSection = document.getElementById("previewSection");
+  const imagePreview = document.getElementById("imagePreview");
+  const videoPreview = document.getElementById("videoPreview");
+  const analyzeBtn = document.getElementById("analyzeBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const verdictBanner = document.getElementById("verdictBanner");
+  const statusText = document.getElementById("statusText");
+  const scanHistory = document.getElementById("scanHistory");
 
-  function loadFile(file) {
+  let selectedFile = null;
+  let isVideoFile = false;
+
+  function processUploadedFile(file) {
     if (!file) return;
-    rawFile = file;
-    fileName = file.name.slice(0, 14);
-    document.getElementById('orb').style.display = "none";
-    document.getElementById('preview-box').style.display = "block";
-    document.getElementById('result').style.display = "none";
-    document.getElementById('diag').style.color = "#38bdf8";
-    document.getElementById('diag').textContent = "📁 Loaded: " + file.name;
+    selectedFile = file;
+    verdictBanner.style.display = "none";
+    statusText.style.color = "#38bdf8";
+    statusText.textContent = "Loaded: " + file.name;
 
-    if (mediaUrl) URL.revokeObjectURL(mediaUrl);
-    mediaUrl = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = function (event) {
+      uploadPrompt.style.display = "none";
+      previewSection.style.display = "block";
 
-    const imgView = document.getElementById('imgView'), vidView = document.getElementById('vidView');
-    if (file.type.startsWith("video/")) {
-      isVid = true; vidView.src = mediaUrl; vidView.style.display = "inline-block"; imgView.style.display = "none";
-    } else {
-      isVid = false; imgView.src = mediaUrl; imgView.style.display = "inline-block"; vidView.style.display = "none";
-    }
+      if (file.type.startsWith("video/")) {
+        isVideoFile = true;
+        videoPreview.src = event.target.result;
+        videoPreview.style.display = "inline-block";
+        imagePreview.style.display = "none";
+      } else {
+        isVideoFile = false;
+        imagePreview.src = event.target.result;
+        imagePreview.style.display = "inline-block";
+        videoPreview.style.display = "none";
+      }
+    };
+    reader.readAsDataURL(file);
   }
 
-  function resetApp() {
-    document.getElementById('picker').value = "";
-    document.getElementById('preview-box').style.display = "none";
-    document.getElementById('orb').style.display = "flex";
-    document.getElementById('result').style.display = "none";
-    document.getElementById('realStat').textContent = "--";
-    document.getElementById('fakeStat').textContent = "--";
-    document.getElementById('diag').style.color = "#38bdf8";
-    document.getElementById('diag').textContent = "✅ Ready — Select a photo or video";
-    mediaUrl = null; rawFile = null;
-  }
-
-  async function runScan() {
-    if (!rawFile) return;
-    const btn = document.getElementById('btn'), result = document.getElementById('result'), diag = document.getElementById('diag');
-    btn.disabled = true; result.style.display = "none"; diag.style.color = "#38bdf8";
-    btn.textContent = "🔍 Analyzing Pixels & Metadata...";
-    diag.textContent = "Inspecting binary EXIF headers, C2PA tags & noise variance...";
-
-    await new Promise(r => setTimeout(r, 900));
-
-    // 1. Inspect raw binary headers for Camera EXIF vs. AI Generator signatures
-    const buffer = await rawFile.arrayBuffer();
-    const sliceLen = Math.min(buffer.byteLength, 32768);
-    const bytes = new Uint8Array(buffer.slice(0, sliceLen));
-    const header = new TextDecoder("latin1").decode(bytes);
-
-    const aiSignatures = ["midjourney", "dall-e", "stable diffusion", "comfyui", "automatic1111", "c2pa", "firefly", "imagen", "bing image", "leonardo", "novelai", "sdxl"];
-    const cameraSignatures = ["exif", "canon", "nikon", "sony", "apple", "iphone", "samsung", "sm-", "pixel", "oneplus", "xiaomi", "redmi", "vivo", "oppo", "realme", "fujifilm", "gopro", "dji"];
-
-    const lowerHeader = header.toLowerCase();
-    const lowerName = rawFile.name.toLowerCase();
-
-    const foundAiTag = aiSignatures.some(tag => lowerHeader.includes(tag) || lowerName.includes(tag));
-    const foundCameraTag = cameraSignatures.some(tag => lowerHeader.includes(tag));
-
-    // 2. Analyze Pixel Noise & Color Channel Variance on Canvas
-    const c = document.createElement("canvas");
-    const ctx = c.getContext("2d");
-    c.width = 160; c.height = 160;
-    const srcEl = isVid ? document.getElementById('vidView') : document.getElementById('imgView');
-    ctx.drawImage(srcEl, 0, 0, 160, 160);
-    const data = ctx.getImageData(0, 0, 160, 160).data;
-
-    let highFreqNoise = 0;
-    let colorSaturationSum = 0;
-    for (let i = 0; i < data.length - 8; i += 4) {
-      const r = data[i], g = data[i + 1], b = data[i + 2];
-      const rNext = data[i + 4], gNext = data[i + 5], bNext = data[i + 6];
-      highFreqNoise += Math.abs(r - rNext) + Math.abs(g - gNext) + Math.abs(b - bNext);
-      colorSaturationSum += Math.max(r, g, b) - Math.min(r, g, b);
+  // File Picker Listener
+  mediaInput.addEventListener("change", function (e) {
+    if (e.target.files && e.target.files[0]) {
+      processUploadedFile(e.target.files[0]);
     }
+  });
 
-    const totalPixels = 160 * 160;
-    const avgNoise = highFreqNoise / totalPixels;
-    const avgSat = colorSaturationSum / totalPixels;
-
-    // 3. Combine Forensic Signals
-    let fakeProb = 50;
-    let reason = "";
-
-    if (foundAiTag) {
-      fakeProb = 96.8;
-      reason = "AI generator metadata signature detected";
-    } else if (foundCameraTag) {
-      fakeProb = Math.max(6.2, Math.min(21.5, 28 - avgNoise * 0.4));
-      reason = "Authentic camera sensor EXIF & natural grain verified";
-    } else if (rawFile.type === "image/webp" || (avgSat > 68 && avgNoise < 24)) {
-      fakeProb = Math.min(93.4, 78 + (avgSat - 60) * 0.4);
-      reason = "Synthetic color distribution & smooth diffusion gradients";
-    } else if (avgNoise > 26) {
-      fakeProb = Math.max(12.4, 34 - (avgNoise - 26) * 0.5);
-      reason = "Natural sensor grain & organic edge variance";
-    } else {
-      fakeProb = 79.5;
-      reason = "Missing camera EXIF & uniform synthetic texture";
+  // Drag & Drop Listeners
+  dropArea.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    dropArea.classList.add("dragover");
+  });
+  dropArea.addEventListener("dragleave", function () {
+    dropArea.classList.remove("dragover");
+  });
+  dropArea.addEventListener("drop", function (e) {
+    e.preventDefault();
+    dropArea.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      processUploadedFile(e.dataTransfer.files[0]);
     }
+  });
 
-    const realProb = 100 - fakeProb;
+  // Reset Button
+  resetBtn.addEventListener("click", function () {
+    selectedFile = null;
+    mediaInput.value = "";
+    previewSection.style.display = "none";
+    uploadPrompt.style.display = "block";
+    verdictBanner.style.display = "none";
+    document.getElementById("realScoreDisplay").textContent = "--";
+    document.getElementById("aiScoreDisplay").textContent = "--";
+    statusText.textContent = "Ready — Waiting for media upload";
+  });
+
+  // Analyze Button
+  analyzeBtn.addEventListener("click", async function () {
+    if (!selectedFile) return;
+
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = "🔍 Scanning...";
+    verdictBanner.style.display = "none";
+    statusText.textContent = "Inspecting metadata headers and pixel frequency...";
+
+    await new Promise(resolve => setTimeout(resolve, 800));
+
+    try {
+      const buffer = await selectedFile.arrayBuffer();
+      const bytes = new Uint8Array(buffer.slice(0, Math.min(buffer.byteLength, 32768)));
+      const header = new TextDecoder("latin1").decode(bytes).toLowerCase();
+      const lowerName = selectedFile.name.toLowerCase();
+
+      const aiMarkers = ["midjourney", "dall-e", "stable diffusion", "comfyui", "c2pa", "firefly", "imagen", "leonardo", "sdxl", "ai_"];
