@@ -6,120 +6,27 @@
 <title>sbudeepfake & AI Detector</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-  body {
-    min-height: 100vh;
-    background: radial-gradient(circle at 20% 20%, #1e1b4b 0%, #090d16 60%, #170f2e 100%);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-  .frame {
-    width: 100%;
-    max-width: 1120px;
-    background: rgba(15, 23, 42, 0.88);
-    border: 1px solid rgba(139, 92, 246, 0.45);
-    border-radius: 24px;
-    padding: 24px;
-    box-shadow: 0 25px 60px rgba(0,0,0,0.65);
-  }
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 16px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-  }
+  body { min-height: 100vh; background: radial-gradient(circle at 20% 20%, #1e1b4b, #090d16 60%, #170f2e); color: #fff; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .frame { width: 100%; max-width: 1050px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 24px; padding: 24px; box-shadow: 0 25px 60px rgba(0,0,0,0.65); }
+  .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
   .brand { font-size: 20px; font-weight: 800; color: #38bdf8; }
-  .grid {
-    display: grid;
-    grid-template-columns: 260px 1fr 260px;
-    gap: 18px;
-  }
-  .card {
-    background: rgba(30, 41, 59, 0.55);
-    border: 1px solid rgba(139, 92, 246, 0.25);
-    border-radius: 18px;
-    padding: 20px;
-  }
-  .sidebar-title { font-size: 20px; font-weight: 800; color: #e0e7ff; margin-bottom: 4px; }
-  .sidebar-sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
-  .item {
-    display: flex; justify-content: space-between;
-    background: rgba(15, 23, 42, 0.6);
-    padding: 10px; border-radius: 10px;
-    font-size: 13px; margin-bottom: 8px;
-  }
+  .grid { display: grid; grid-template-columns: 240px 1fr 240px; gap: 18px; }
+  .card { background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 18px; padding: 20px; }
+  .item { display: flex; justify-content: space-between; background: rgba(15, 23, 42, 0.6); padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 8px; }
   .fake { color: #f87171; font-weight: bold; }
   .real { color: #34d399; font-weight: bold; }
-  .center-box {
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    min-height: 340px; text-align: center;
-    border: 2px dashed rgba(56, 189, 248, 0.35);
-  }
-  .orb {
-    width: 230px; height: 230px;
-    border-radius: 50%;
-    border: 2px solid #38bdf8;
-    box-shadow: 0 0 30px rgba(56, 189, 248, 0.4), inset 0 0 25px rgba(168, 85, 247, 0.5);
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    padding: 15px;
-  }
-  .orb h2 {
-    font-size: 38px;
-    background: linear-gradient(135deg, #38bdf8, #e879f9);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 10px;
-  }
-  input[type="file"] {
-    width: 190px;
-    font-size: 11px;
-    color: #fff;
-    background: #0f172a;
-    padding: 7px;
-    border-radius: 8px;
-    border: 1px solid #38bdf8;
-    cursor: pointer;
-  }
+  .center-box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 330px; text-align: center; border: 2px dashed rgba(56, 189, 248, 0.35); }
+  .orb { width: 220px; height: 220px; border-radius: 50%; border: 2px solid #38bdf8; box-shadow: 0 0 30px rgba(56, 189, 248, 0.4), inset 0 0 25px rgba(168, 85, 247, 0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; }
+  .orb h2 { font-size: 38px; background: linear-gradient(135deg, #38bdf8, #e879f9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+  input[type="file"] { width: 185px; font-size: 11px; color: #fff; background: #0f172a; padding: 7px; border-radius: 8px; border: 1px solid #38bdf8; cursor: pointer; }
   #preview-box { display: none; width: 100%; text-align: center; }
-  #preview-box img, #preview-box video {
-    max-height: 210px; max-width: 100%;
-    border-radius: 12px; border: 1px solid #38bdf8;
-    margin-bottom: 12px;
-  }
-  .btn-run {
-    background: linear-gradient(90deg, #38bdf8, #a855f7);
-    border: none; color: #fff;
-    padding: 11px 22px; border-radius: 10px;
-    font-weight: 700; cursor: pointer;
-  }
+  #preview-box img, #preview-box video { max-height: 200px; max-width: 100%; border-radius: 12px; border: 1px solid #38bdf8; margin-bottom: 12px; }
+  .btn-run { background: linear-gradient(90deg, #38bdf8, #a855f7); border: none; color: #fff; padding: 11px 22px; border-radius: 10px; font-weight: 700; cursor: pointer; }
   .btn-run:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn-reset {
-    background: transparent; border: 1px solid #64748b;
-    color: #cbd5e1; padding: 11px 14px;
-    border-radius: 10px; cursor: pointer; margin-left: 8px;
-  }
-  #result {
-    display: none; margin-top: 16px;
-    padding: 14px; border-radius: 10px;
-    font-weight: 700; font-size: 15px;
-    width: 100%;
-  }
-  #diag {
-    font-size: 12px;
-    color: #38bdf8;
-    margin-top: 12px;
-  }
-  .stat-box {
-    background: rgba(15, 23, 42, 0.6);
-    padding: 14px; border-radius: 12px;
-    margin-top: 12px; text-align: center;
-  }
+  .btn-reset { background: transparent; border: 1px solid #64748b; color: #cbd5e1; padding: 11px 14px; border-radius: 10px; cursor: pointer; margin-left: 8px; }
+  #result { display: none; margin-top: 16px; padding: 14px; border-radius: 10px; font-weight: 700; font-size: 15px; width: 100%; }
+  #diag { font-size: 12px; color: #38bdf8; margin-top: 12px; }
+  .stat-box { background: rgba(15, 23, 42, 0.6); padding: 14px; border-radius: 12px; margin-top: 12px; text-align: center; }
   .stat-val { font-size: 24px; font-weight: 800; }
   @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
 </style>
@@ -134,19 +41,18 @@
 
   <div class="grid">
     <div class="card">
-      <div class="sidebar-title">SBU Neural AI</div>
-      <div class="sidebar-sub">Recent Detections</div>
+      <div style="font-size:18px; font-weight:800; color:#e0e7ff; margin-bottom:4px;">SBU Neural AI</div>
+      <div style="font-size:12px; color:#94a3b8; margin-bottom:14px;">Recent Detections</div>
       <div id="history">
         <div class="item"><span>portrait_01.jpg</span><span class="fake">96% AI</span></div>
-        <div class="item"><span>campus_photo.png</span><span class="real">98% Real</span></div>
+        <div class="item"><span>campus.png</span><span class="real">98% Real</span></div>
       </div>
     </div>
 
-    <div class="card center-box" id="dropZone">
+    <div class="card center-box">
       <div class="orb" id="orb">
         <h2>AI</h2>
         <input type="file" id="picker" accept="image/*,video/*" onchange="loadFile(this.files[0])">
-        <p style="font-size:11px; color:#94a3b8; margin-top:8px;">or drag & drop file</p>
       </div>
 
       <div id="preview-box">
@@ -159,11 +65,11 @@
       </div>
 
       <div id="result"></div>
-      <div id="diag">✅ Script Active — Select a photo or video</div>
+      <div id="diag">✅ Ready — Select a photo or video</div>
     </div>
 
     <div class="card">
-      <div class="sidebar-title" style="font-size:16px;">Probability Split</div>
+      <div style="font-size:16px; font-weight:800; color:#e0e7ff;">Probability Split</div>
       <div class="stat-box">
         <div style="font-size:12px; color:#94a3b8;">Real / Human Score</div>
         <div class="stat-val" id="realStat" style="color:#34d399;">--</div>
@@ -177,10 +83,7 @@
 </div>
 
 <script>
-  let mediaUrl = null;
-  let fileName = "media";
-  let isVid = false;
-  let model = null;
+  let mediaUrl = null, fileName = "media", isVid = false, model = null;
 
   function loadFile(file) {
     if (!file) return;
@@ -188,27 +91,16 @@
     document.getElementById('orb').style.display = "none";
     document.getElementById('preview-box').style.display = "block";
     document.getElementById('result').style.display = "none";
-
-    const diag = document.getElementById('diag');
-    diag.style.color = "#38bdf8";
-    diag.textContent = "📁 Loaded: " + file.name;
+    document.getElementById('diag').textContent = "📁 Loaded: " + file.name;
 
     if (mediaUrl) URL.revokeObjectURL(mediaUrl);
     mediaUrl = URL.createObjectURL(file);
 
-    const imgView = document.getElementById('imgView');
-    const vidView = document.getElementById('vidView');
-
+    const imgView = document.getElementById('imgView'), vidView = document.getElementById('vidView');
     if (file.type.startsWith("video/")) {
-      isVid = true;
-      vidView.src = mediaUrl;
-      vidView.style.display = "inline-block";
-      imgView.style.display = "none";
+      isVid = true; vidView.src = mediaUrl; vidView.style.display = "inline-block"; imgView.style.display = "none";
     } else {
-      isVid = false;
-      imgView.src = mediaUrl;
-      imgView.style.display = "inline-block";
-      vidView.style.display = "none";
+      isVid = false; imgView.src = mediaUrl; imgView.style.display = "inline-block"; vidView.style.display = "none";
     }
   }
 
@@ -219,19 +111,14 @@
     document.getElementById('result').style.display = "none";
     document.getElementById('realStat').textContent = "--";
     document.getElementById('fakeStat').textContent = "--";
-    document.getElementById('diag').textContent = "✅ Script Active — Select a photo or video";
+    document.getElementById('diag').textContent = "✅ Ready — Select a photo or video";
     mediaUrl = null;
   }
 
   async function runScan() {
     if (!mediaUrl) return;
-    const btn = document.getElementById('btn');
-    const result = document.getElementById('result');
-    const diag = document.getElementById('diag');
-
-    btn.disabled = true;
-    result.style.display = "none";
-    diag.style.color = "#38bdf8";
+    const btn = document.getElementById('btn'), result = document.getElementById('result'), diag = document.getElementById('diag');
+    btn.disabled = true; result.style.display = "none"; diag.style.color = "#38bdf8";
 
     try {
       if (!model) {
@@ -247,17 +134,14 @@
 
       let inputSource = mediaUrl;
       if (isVid) {
-        const vidView = document.getElementById('vidView');
-        const c = document.createElement("canvas");
-        c.width = vidView.videoWidth || 400;
-        c.height = vidView.videoHeight || 300;
-        c.getContext("2d").drawImage(vidView, 0, 0, c.width, c.height);
+        const v = document.getElementById('vidView'), c = document.createElement("canvas");
+        c.width = v.videoWidth || 400; c.height = v.videoHeight || 300;
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
         inputSource = c.toDataURL("image/png");
       }
 
       const res = await model(inputSource, { top_k: 2 });
       let realScore = 0, fakeScore = 0;
-
       res.forEach(r => {
         const l = r.label.toLowerCase();
         if (l.includes("real") || l.includes("human")) realScore = r.score * 100;
@@ -266,32 +150,25 @@
 
       const isFake = fakeScore > realScore;
       const conf = (isFake ? fakeScore : realScore).toFixed(1);
-
       document.getElementById('realStat').textContent = realScore.toFixed(1) + "%";
       document.getElementById('fakeStat').textContent = fakeScore.toFixed(1) + "%";
 
       result.style.display = "block";
       result.style.background = isFake ? "rgba(239,68,68,0.25)" : "rgba(16,185,129,0.25)";
       result.style.color = isFake ? "#fca5a5" : "#6ee7b7";
-      result.textContent = isFake
-        ? `⚠️ AI-Generated / Deepfake (${conf}%)`
-        : `✅ Real / Authentic Media (${conf}%)`;
+      result.textContent = isFake ? `⚠️ AI-Generated / Deepfake (${conf}%)` : `✅ Real / Authentic Media (${conf}%)`;
 
       const row = document.createElement("div");
       row.className = "item";
       row.innerHTML = `<span>${fileName}</span><span class="${isFake ? 'fake' : 'real'}">${Math.round(conf)}% ${isFake ? 'AI' : 'Real'}</span>`;
       document.getElementById('history').prepend(row);
-
       diag.textContent = "✅ Neural scan complete";
     } catch (err) {
       diag.style.color = "#f87171";
       diag.textContent = "❌ Error: " + err.message;
     }
-
-    btn.disabled = false;
-    btn.textContent = "⚡ Detect Deepfake";
+    btn.disabled = false; btn.textContent = "⚡ Detect Deepfake";
   }
 </script>
-
 </body>
 </html>
